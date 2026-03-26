@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: sspas_db
+    environment:
+      POSTGRES_USER: sspas_user
+      POSTGRES_PASSWORD: sspas_password
+      POSTGRES_DB: sspas
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sspas_backend
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_URL=jdbc:postgresql://db:5432/sspas
+      - DB_USER=sspas_user
+      - DB_PASSWORD=sspas_password
+      - JWT_SECRET=YOUR_SUPER_SECRET_JWT_KEY_HERE_THAT_IS_LONG_ENOUGH_FOR_HMACSHA256
+      - JWT_EXPIRATION=86400000
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: sspas_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
